@@ -18,6 +18,14 @@ import { PageHeader } from "@/components/shared/page-header";
 import { StepIndicator } from "@/components/shared/step-indicator";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import {
+  ACCEPTED_FILE_TYPES,
+  classifyFile,
+  ConversionError,
+  docxToPdf,
+  imagesToPdf,
+  MAX_SOURCE_FILE_BYTES,
+} from "@/lib/document-conversion-client";
 import { cacheDraftPdfBlob } from "@/lib/draft-pdf-cache";
 import {
   renderPdfThumbnail,
@@ -33,16 +41,26 @@ import { type CreateEnvelopeResponse } from "@/lib/schemas/envelope";
 const envelopeSteps = ["Upload", "Signers", "Place fields", "Review"];
 const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024;
 
-type UploadErrorCode = "invalid-type" | "preview-unavailable" | "too-large";
+type UploadErrorCode =
+  "invalid-type" | "legacy-doc" | "mixed" | "preview-unavailable" | "too-large";
 
 type UploadSummary = {
   file: File;
   fileName: string;
+  /** Set when the file was made into a PDF here: what it was made from. */
+  note?: string;
   sizeLabel: string;
 };
 
+/** What the page is doing while it turns a file into a PDF. */
+type Conversion = "images" | "word" | null;
+
 const errorMessageMap: Record<UploadErrorCode, string> = {
-  "invalid-type": "Only PDF files are supported. Please upload a valid PDF.",
+  "invalid-type":
+    "Upload a PDF, a Word document (.docx) or pictures (JPG, PNG or WebP).",
+  "legacy-doc":
+    "Older Word files (.doc), .odt and .rtf cannot be converted here. Open it and save it as .docx or as a PDF, then upload that.",
+  mixed: "Choose one PDF or Word document, or one or more pictures, not a mix.",
   "preview-unavailable": PREVIEW_UNAVAILABLE_MESSAGE,
   "too-large": "This file exceeds the 20 MB limit.",
 };
@@ -83,17 +101,9 @@ function getTitleSuggestion(fileName: string): string {
   return makeTitleSuggestion(fileName);
 }
 
-function isClientVisiblePdf(file: File): boolean {
-  const normalizedName = file.name.toLowerCase();
-
-  return (
-    normalizedName.endsWith(".pdf") &&
-    (file.type.length === 0 || file.type === "application/pdf")
-  );
-}
-
 function UploadShellLayout({
   canContinue,
+  conversion = null,
   errorMessage,
   isBusy,
   isDragActive,
@@ -108,6 +118,7 @@ function UploadShellLayout({
   title,
 }: {
   canContinue: boolean;
+  conversion?: Conversion;
   errorMessage: string | null;
   isBusy: boolean;
   isDragActive: boolean;
@@ -184,10 +195,18 @@ function UploadShellLayout({
                   </div>
                   <div className="space-y-1.5">
                     <p className="text-lg font-bold tracking-[-0.02em] text-(--fg)">
-                      Uploading...
+                      {conversion === "word"
+                        ? "Converting to PDF..."
+                        : conversion === "images"
+                          ? "Making a PDF..."
+                          : "Uploading..."}
                     </p>
                     <p className="text-sm leading-6 text-(--secondary)">
-                      Validating the PDF before you continue to signer setup.
+                      {conversion === "word"
+                        ? "Turning your Word document into a PDF. This takes a few seconds."
+                        : conversion === "images"
+                          ? "Putting your pictures on PDF pages, one each."
+                          : "Validating the PDF before you continue to signer setup."}
                     </p>
                   </div>
                 </>
@@ -202,7 +221,7 @@ function UploadShellLayout({
                   </span>
                   <div className="space-y-1.5">
                     <p className="text-lg font-bold tracking-[-0.02em] text-(--fg)">
-                      Drag and drop your PDF here
+                      Drag and drop your document here
                     </p>
                     <p className="text-sm text-(--secondary)">
                       or{" "}
@@ -212,7 +231,11 @@ function UploadShellLayout({
                     </p>
                   </div>
                   <p className="text-[0.8125rem] font-medium text-(--tertiary)">
-                    PDF only - 20 MB max
+                    PDF, Word (.docx) or pictures (JPG, PNG) - 20 MB max
+                  </p>
+                  <p className="text-[0.8125rem] text-(--tertiary)">
+                    Word files and pictures are made into a PDF first, which is
+                    what gets signed.
                   </p>
                 </>
               )}
@@ -254,6 +277,14 @@ function UploadShellLayout({
                 <p className="text-[0.8125rem] text-(--tertiary)">
                   {summary.sizeLabel}
                 </p>
+                {summary.note ? (
+                  <p
+                    className="text-[0.8125rem] leading-5 text-(--secondary)"
+                    data-testid="conversion-note"
+                  >
+                    {summary.note}
+                  </p>
+                ) : null}
               </div>
               <Button
                 onClick={onRemoveFile}
@@ -334,6 +365,7 @@ export function UploadShell({ directUploadPrefix = null }: UploadShellProps) {
   const [summary, setSummary] = useState<UploadSummary | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isCreatingDraft, setIsCreatingDraft] = useState(false);
+  const [conversion, setConversion] = useState<Conversion>(null);
   const [autoFilledTitle, setAutoFilledTitle] = useState<string | null>(null);
   const [isDragActive, setIsDragActive] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -409,18 +441,16 @@ export function UploadShell({ directUploadPrefix = null }: UploadShellProps) {
     };
   }
 
-  function beginUpload(file: File) {
-    if (!isClientVisiblePdf(file)) {
-      setErrorMessage(errorMessageMap["invalid-type"]);
-      setSummary(null);
-      startThumbnail(null);
-      return;
-    }
+  function showError(code: UploadErrorCode | null, message?: string) {
+    setErrorMessage(message ?? (code ? errorMessageMap[code] : null));
+    setSummary(null);
+    startThumbnail(null);
+  }
 
+  /** A PDF, ready to go: shown with its first page, its title suggested. */
+  function acceptPdf(file: File, note?: string) {
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      setErrorMessage(errorMessageMap["too-large"]);
-      setSummary(null);
-      startThumbnail(null);
+      showError("too-large");
       return;
     }
 
@@ -431,6 +461,7 @@ export function UploadShell({ directUploadPrefix = null }: UploadShellProps) {
     setSummary({
       file,
       fileName: file.name,
+      note,
       sizeLabel: formatFileSize(file.size),
     });
     setErrorMessage(null);
@@ -441,19 +472,73 @@ export function UploadShell({ directUploadPrefix = null }: UploadShellProps) {
     }
   }
 
-  function handleFileSelection(file: File | null) {
-    setIsDragActive(false);
+  async function beginUpload(files: File[]) {
+    const kinds = files.map(classifyFile);
 
-    if (!file) {
+    if (kinds.includes("legacy-doc")) {
+      showError("legacy-doc");
       return;
     }
 
-    beginUpload(file);
+    if (kinds.includes("unsupported")) {
+      showError("invalid-type");
+      return;
+    }
+
+    if (files.length > 1 && !kinds.every((kind) => kind === "image")) {
+      showError("mixed");
+      return;
+    }
+
+    if (files.some((file) => file.size > MAX_SOURCE_FILE_BYTES)) {
+      showError("too-large");
+      return;
+    }
+
+    if (kinds[0] === "pdf") {
+      acceptPdf(files[0]!);
+      return;
+    }
+
+    const mode: Conversion = kinds[0] === "docx" ? "word" : "images";
+
+    setConversion(mode);
+    setErrorMessage(null);
+    setSummary(null);
+    startThumbnail(null);
+
+    try {
+      const converted =
+        mode === "word"
+          ? await docxToPdf(files[0]!, directUploadPrefix)
+          : await imagesToPdf(files);
+
+      acceptPdf(converted.file, converted.note);
+    } catch (error) {
+      console.error("Failed to make a PDF from the chosen file.", error);
+      showError(
+        null,
+        error instanceof ConversionError
+          ? error.message
+          : "The file could not be made into a PDF. Please try again.",
+      );
+    } finally {
+      setConversion(null);
+    }
+  }
+
+  function handleFileSelection(files: File[]) {
+    setIsDragActive(false);
+
+    if (files.length === 0 || conversion) {
+      return;
+    }
+
+    void beginUpload(files);
   }
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
-    const selectedFile = event.target.files?.[0] ?? null;
-    handleFileSelection(selectedFile);
+    handleFileSelection(Array.from(event.target.files ?? []));
     event.target.value = "";
   }
 
@@ -471,7 +556,7 @@ export function UploadShell({ directUploadPrefix = null }: UploadShellProps) {
   }
 
   function openFilePicker() {
-    if (isCreatingDraft) {
+    if (isCreatingDraft || conversion) {
       return;
     }
 
@@ -578,25 +663,27 @@ export function UploadShell({ directUploadPrefix = null }: UploadShellProps) {
       onDrop={(event: DragEvent<HTMLDivElement>) => {
         event.preventDefault();
 
-        if (isCreatingDraft) {
+        if (isCreatingDraft || conversion) {
           return;
         }
 
-        handleFileSelection(event.dataTransfer.files?.[0] ?? null);
+        handleFileSelection(Array.from(event.dataTransfer.files ?? []));
       }}
     >
       <input
-        accept=".pdf,application/pdf"
-        aria-label="Upload PDF"
+        accept={ACCEPTED_FILE_TYPES}
+        aria-label="Upload document"
         className="sr-only"
+        multiple
         onChange={handleInputChange}
         ref={fileInputRef}
         type="file"
       />
       <UploadShellLayout
         canContinue={canContinue}
+        conversion={conversion}
         errorMessage={errorMessage}
-        isBusy={isCreatingDraft}
+        isBusy={isCreatingDraft || conversion !== null}
         isDragActive={isDragActive}
         isSubmitting={isCreatingDraft}
         onContinue={handleContinue}

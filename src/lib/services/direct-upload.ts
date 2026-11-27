@@ -2,9 +2,10 @@ import { issueSignedToken, type IssuedSignedToken } from "@vercel/blob";
 import { handleUploadPresigned } from "@vercel/blob/client";
 
 import { MAX_UPLOAD_SIZE_BYTES } from "../types/domain.ts";
-import { isPendingUploadKey } from "./storage-keys.ts";
+import { pendingUploadKindOf, type PendingUploadKind } from "./storage-keys.ts";
 
-// Direct uploads: the browser sends a PDF straight to Vercel Blob instead of
+// Direct uploads: the browser sends a PDF (or a Word document to convert)
+// straight to Vercel Blob instead of
 // through the app, because a request to a Vercel Function is capped at
 // 4.5 MB. The app hands out a signed upload URL that is good for one
 // pathname, PDFs only, up to the upload limit, for a few minutes.
@@ -15,7 +16,12 @@ import { isPendingUploadKey } from "./storage-keys.ts";
 // https://vercel.com/docs/vercel-blob/vercel-signed-urls#presigned-uploads
 
 const UPLOAD_URL_LIFETIME_MS = 10 * 60 * 1000;
-const PDF_CONTENT_TYPES = ["application/pdf"];
+export const DOCX_CONTENT_TYPE =
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const CONTENT_TYPES: Record<PendingUploadKind, string[]> = {
+  docx: [DOCX_CONTENT_TYPE],
+  pdf: ["application/pdf"],
+};
 // An upload the app never picks up (a closed tab, a failed request) is
 // deleted by Blob itself after a day. One day is the shortest it offers.
 const PENDING_UPLOAD_TTL_DAYS = 1;
@@ -104,12 +110,15 @@ export async function authorizeDirectUpload({
         );
       }
 
-      if (!isPendingUploadKey(pathname, userId)) {
+      // A PDF, or a Word document on its way to becoming one.
+      const kind = pendingUploadKindOf(pathname, userId);
+
+      if (!kind) {
         throw new DirectUploadRequestError("Invalid upload destination.");
       }
 
       const token = await issueToken({
-        allowedContentTypes: PDF_CONTENT_TYPES,
+        allowedContentTypes: CONTENT_TYPES[kind],
         maximumSizeInBytes: MAX_UPLOAD_SIZE_BYTES,
         operations: ["put"],
         pathname,
@@ -120,7 +129,7 @@ export async function authorizeDirectUpload({
         token,
         urlOptions: {
           addRandomSuffix: false,
-          allowedContentTypes: PDF_CONTENT_TYPES,
+          allowedContentTypes: CONTENT_TYPES[kind],
           allowOverwrite: false,
           maximumSizeInBytes: MAX_UPLOAD_SIZE_BYTES,
           ttlDays: PENDING_UPLOAD_TTL_DAYS,

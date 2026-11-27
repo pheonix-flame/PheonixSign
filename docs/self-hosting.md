@@ -144,6 +144,7 @@ A deployment made with the button needs no environment variables. These are ther
 | `BACKUP_BLOB_READ_WRITE_TOKEN`, `BACKUP_KEEP_DAYS`  | A daily backup of the database and files to a second Blob store. See [Backup and restore](backup-and-restore.md).                                                                                      |
 | `AUDIT_LOG`                                         | `off` keeps audit rows out of the function logs. See [Send the audit trail to your SIEM](#send-the-audit-trail-to-your-siem).                                                                          |
 | `SSO_ISSUER`, `SSO_CLIENT_ID`, `SSO_CLIENT_SECRET`  | Sign in through your organization's identity provider (Okta, Entra ID, Google Workspace). `PASSWORD_SIGN_IN=off` then turns passwords off. See [Single sign-on](#single-sign-on).                      |
+| `CHROMIUM_EXECUTABLE_PATH`                          | A Chrome or Chromium to turn Word documents into PDFs with, when running PheonixSign somewhere other than Vercel or Linux. On Vercel nothing needs setting.                                            |
 
 ## Set the site up
 

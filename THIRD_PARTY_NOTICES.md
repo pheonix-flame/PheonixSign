@@ -51,6 +51,16 @@ replace the licenses for redistributed third-party files.
 - **License:** SIL Open Font License 1.1
 - **License text already bundled at:** `public/pdfjs/5.5.207/standard_fonts/LICENSE_LIBERATION`
 
+### 7. Word to PDF conversion (not stored in this repository)
+
+Turning Word documents into PDFs (`src/lib/services/docx-to-pdf.ts`) uses these packages from npm. They are installed with the others and deployed with the conversion route; they are not copied into this repository.
+
+- **docx-preview** (draws the Word document): Apache License 2.0, https://github.com/VolodymyrBaydalka/docxjs
+- **JSZip** (opens the .docx file): MIT License, or GPL version 3, at the user's choice; used here under the MIT License. https://github.com/Stuk/jszip
+- **@sparticuz/chromium** (a Chromium built to run in a serverless function): MIT License for the package; Chromium itself is under the BSD 3-Clause License and the licenses of its components. https://github.com/Sparticuz/chromium
+- **puppeteer-core** (drives that Chromium): Apache License 2.0, https://github.com/puppeteer/puppeteer
+- **Fonts drawn into converted PDFs**, through the `@fontsource` packages: Carlito, Caladea, Arimo, Tinos and Cousine, each under the SIL Open Font License 1.1. They stand in for Calibri, Cambria, Arial, Times New Roman and Courier New, which are not free to redistribute. The parts of them a document uses are embedded in its PDF, as the license allows.
+
 ## Notes
 
 - Include this file and the referenced license texts in release archives and other redistributions of the repository contents.

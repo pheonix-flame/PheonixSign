@@ -79,12 +79,37 @@ test("a user gets a signed upload URL limited to one PDF in their own folder", a
   assert.ok(delegation.validUntil <= Date.now() + 10 * 60 * 1000);
 });
 
+test("a Word document gets a URL that takes only a Word document", async () => {
+  const docxKey = UPLOAD_KEY.replace(/\.pdf$/, ".docx");
+  const response = await authorize(generateUrlEvent(docxKey));
+
+  assert.ok("presignedUrlPayload" in response);
+  assert.equal(
+    response.presignedUrlPayload.params["vercel-blob-allowed-content-types"],
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  );
+
+  const delegation = JSON.parse(
+    Buffer.from(
+      response.presignedUrlPayload.delegationToken.split(".")[0]!,
+      "base64url",
+    ).toString(),
+  );
+
+  assert.equal(delegation.pathname, docxKey);
+  assert.deepEqual(delegation.allowedContentTypes, [
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ]);
+});
+
 test("upload destinations outside the user's own pending folder are refused", async () => {
   for (const pathname of [
     "uploads/someone_else/3f0e9a2c-5b7d-4e1f-8a6b-0c9d8e7f6a5b.pdf",
     `uploads/${USER_ID}/../someone_else/3f0e9a2c-5b7d-4e1f-8a6b-0c9d8e7f6a5b.pdf`,
     `uploads/${USER_ID}/contract.pdf`,
     `uploads/${USER_ID}/3f0e9a2c-5b7d-4e1f-8a6b-0c9d8e7f6a5b.exe`,
+    `uploads/${USER_ID}/3f0e9a2c-5b7d-4e1f-8a6b-0c9d8e7f6a5b.doc`,
+    `uploads/${USER_ID}/3f0e9a2c-5b7d-4e1f-8a6b-0c9d8e7f6a5b.docx.pdf.docx`,
     `uploads/${USER_ID}/nested/3f0e9a2c-5b7d-4e1f-8a6b-0c9d8e7f6a5b.pdf`,
     `users/${USER_ID}/envelopes/3f0e9a2c-5b7d-4e1f-8a6b-0c9d8e7f6a5b/original.pdf`,
     "",

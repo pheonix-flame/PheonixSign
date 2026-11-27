@@ -376,7 +376,7 @@ test("a new install is set up, a sender sends a PDF and a recipient signs it", a
 
     await page.goto("/envelopes/new");
     await page.getByLabel("Envelope title").fill(ENVELOPE_TITLE);
-    await page.getByLabel("Upload PDF").setInputFiles(pdfPath);
+    await page.getByLabel("Upload document").setInputFiles(pdfPath);
     await expect(page.getByText("sample.pdf")).toBeVisible();
     await page.getByRole("button", { name: "Next ->" }).click();
     await expect(page).toHaveURL(/\/envelopes\/[^/]+\/signers$/);
@@ -925,7 +925,7 @@ test("in Part 11 mode a verified account signs, with its password and a stated m
 
     await page.goto("/envelopes/new");
     await page.getByLabel("Envelope title").fill("Batch record 42");
-    await page.getByLabel("Upload PDF").setInputFiles(pdfPath);
+    await page.getByLabel("Upload document").setInputFiles(pdfPath);
     await page.getByRole("button", { name: "Next ->" }).click();
     await expect(page).toHaveURL(/\/envelopes\/[^/]+\/signers$/);
     envelopeId = /\/envelopes\/([^/]+)\/signers$/.exec(page.url())?.[1] ?? "";
@@ -1130,7 +1130,7 @@ test("a signer signs with a qualified signature in their own name, through the s
 
     await page.goto("/envelopes/new");
     await page.getByLabel("Envelope title").fill("Supply agreement");
-    await page.getByLabel("Upload PDF").setInputFiles(pdfPath);
+    await page.getByLabel("Upload document").setInputFiles(pdfPath);
     await page.getByRole("button", { name: "Next ->" }).click();
     await expect(page).toHaveURL(/\/envelopes\/[^/]+\/signers$/);
     envelopeId = /\/envelopes\/([^/]+)\/signers$/.exec(page.url())?.[1] ?? "";
@@ -1280,7 +1280,7 @@ test("a signer who declines is told the decline was recorded, not that the link 
 
     await page.goto("/envelopes/new");
     await page.getByLabel("Envelope title").fill("Terms to decline");
-    await page.getByLabel("Upload PDF").setInputFiles(pdfPath);
+    await page.getByLabel("Upload document").setInputFiles(pdfPath);
     await page.getByRole("button", { name: "Next ->" }).click();
     await expect(page).toHaveURL(/\/envelopes\/[^/]+\/signers$/);
     envelopeId = /\/envelopes\/([^/]+)\/signers$/.exec(page.url())?.[1] ?? "";

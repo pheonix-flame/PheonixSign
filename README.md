@@ -114,11 +114,20 @@ Still under **Settings → Organization**:
 
 - **Logo and color**: upload your logo and pick your color. Signers see them on the signing pages and in every email.
 - **Who can create an account**: _People at my organization_ lets in colleagues with an address at your domain; _Nobody_ keeps it to the accounts there are. With a Gmail address there is no domain to share: to let a colleague in, choose _Anyone_, have them sign up at `/signup` on your site, then choose _Nobody_ again.
-- **Signers outside your organization**: see step 8.
+- **Signers outside your organization**: see step 9.
 
-Then send your first document: **New envelope**, upload a PDF, add yourself as the signer, place a signature field, and send.
+Then send your first document: **New envelope**, upload a PDF, a Word document or a photo, add yourself as the signer, place a signature field, and send.
 
-### 8. Signers inside and outside your organization
+### 8. Word documents and photos
+
+There is nothing to set up: it works on the free Vercel plan, inside your own project, with no outside service.
+
+- **Word (.docx):** your site turns it into a PDF in a few seconds (a little longer the first time after a quiet spell). Pages, headers, footers, page numbers, tables, pictures and landscape pages come through. Free fonts drawn to the same widths stand in for Word's own (Calibri, Cambria, Arial, Times New Roman, Courier New), so it looks very close to Word, but not always identical. The Word file is deleted once converted.
+- **Photos and scans (JPG, PNG, WebP):** choose one or several; each becomes an A4 page of one PDF, in your browser, before anything is uploaded. Photos from an iPhone arrive as JPG.
+- **Not converted:** old `.doc`, `.odt` and `.rtf` files, and password-protected Word files. Open them and save as `.docx` or PDF.
+- **Always check the pages** on the next steps before you send: the PDF is what gets signed and sealed. If something looks off, save the document as a PDF in Word or Google Docs (**File → Save as / Download → PDF**) and upload that instead.
+
+### 9. Signers inside and outside your organization
 
 You send to anyone with an email address. **Ask people outside the organization for a code** is on by default:
 
@@ -126,7 +135,7 @@ You send to anyone with an email address. **Ask people outside the organization 
 - **Everyone else** is emailed a one-time code when they open their link, and must enter it before they can see or sign the document.
 - For each signer, the sender can still ask for an emailed code, or an access code they pass on themselves, whoever the signer is.
 
-### 9. Changes and updates
+### 10. Changes and updates
 
 Every push to the `main` branch of `PheonixSign` deploys again by itself.
 
@@ -163,7 +172,7 @@ Every push to the `main` branch of `PheonixSign` deploys again by itself.
 
 ### Prepare a document in minutes
 
-Upload a PDF, add up to 10 signers in the order they sign, and add people who only receive the finished copy. Then place fields where they belong: signature, initials, date, name, text, number, checkbox, dropdown and radio buttons, each required or optional and each tied to one signer.
+Upload a PDF, a Word document (.docx) or photos of a paper document, add up to 10 signers in the order they sign, and add people who only receive the finished copy. Then place fields where they belong: signature, initials, date, name, text, number, checkbox, dropdown and radio buttons, each required or optional and each tied to one signer.
 
 ![Placing signature, date and dropdown fields for two signers on a master services agreement](docs/images/prepare.png)
 
@@ -260,18 +269,18 @@ DocuSign does more, and charges for it per user. PheonixSign does the everyday s
 
 ### Where DocuSign does more
 
-|                                                         | PheonixSign                                                       | DocuSign eSignature                                   |
-| ------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------- |
-| **More than one document per envelope, and Word files** | — PDF only, one per envelope                                      | ✅                                                    |
-| **Signing at the same time**                            | — in order only                                                   | ✅                                                    |
-| **Bulk send, web forms, payments**                      | —                                                                 | ✅ on Business Pro                                    |
-| **API and webhooks**                                    | — not yet                                                         | ✅ API plans from $50 a month                         |
-| **Integrations**                                        | —                                                                 | ✅ 1,000+, including Salesforce, Microsoft and Google |
-| **Languages**                                           | — signing pages in English                                        | ✅ signing in 44 languages                            |
-| **Single sign-on**                                      | — email and password                                              | ✅ SAML SSO on Enhanced                               |
-| **Advanced and qualified signatures (eIDAS)**           | With a provider you add: eID Easy or a CSC remote signing service | ✅                                                    |
-| **HIPAA, 21 CFR Part 11, certifications**               | Part 11 mode; you validate                                        | ✅ on Enhanced or as add-ons                          |
-| **Support**                                             | GitHub issues                                                     | ✅ 24/7 on Enhanced                                   |
+|                                               | PheonixSign                                                             | DocuSign eSignature                                   |
+| --------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------- |
+| **More than one document per envelope**       | — one per envelope. Word files and photos are made into a PDF on upload | ✅                                                    |
+| **Signing at the same time**                  | — in order only                                                         | ✅                                                    |
+| **Bulk send, web forms, payments**            | —                                                                       | ✅ on Business Pro                                    |
+| **API and webhooks**                          | — not yet                                                               | ✅ API plans from $50 a month                         |
+| **Integrations**                              | —                                                                       | ✅ 1,000+, including Salesforce, Microsoft and Google |
+| **Languages**                                 | — signing pages in English                                              | ✅ signing in 44 languages                            |
+| **Single sign-on**                            | — email and password                                                    | ✅ SAML SSO on Enhanced                               |
+| **Advanced and qualified signatures (eIDAS)** | With a provider you add: eID Easy or a CSC remote signing service       | ✅                                                    |
+| **HIPAA, 21 CFR Part 11, certifications**     | Part 11 mode; you validate                                              | ✅ on Enhanced or as add-ons                          |
+| **Support**                                   | GitHub issues                                                           | ✅ 24/7 on Enhanced                                   |
 
 If your agreements run through Salesforce, need SMS checks or ID document checks, or go out by the thousand in bulk, DocuSign earns its price. If you want to send everyday agreements, keep the evidence, and own the whole thing, PheonixSign is built for you.
 

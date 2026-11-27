@@ -29,7 +29,21 @@ const nextConfig: NextConfig = {
       "./src/assets/fonts/*.ttf",
       "./node_modules/harfbuzzjs/dist/harfbuzz-subset.wasm",
     ],
+    // Word documents are drawn by a headless Chromium and printed to PDF
+    // (src/lib/services/docx-to-pdf.ts). Only this route carries the
+    // browser, the scripts it runs and the fonts it draws with.
+    "/api/uploads/convert": [
+      "./node_modules/@sparticuz/chromium/bin/**",
+      "./node_modules/jszip/dist/jszip.min.js",
+      "./node_modules/docx-preview/dist/docx-preview.min.js",
+      "./src/assets/docx/render-docx.js",
+      "./node_modules/@fontsource/{carlito,caladea,arimo,tinos,cousine}/*.css",
+      "./node_modules/@fontsource/{carlito,caladea,arimo,tinos,cousine}/files/*.woff2",
+    ],
   },
+  // Loaded as they are at runtime, not bundled: the browser package finds
+  // its compressed Chromium next to its own code.
+  serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],
 };
 
 export default nextConfig;

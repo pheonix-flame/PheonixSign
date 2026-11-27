@@ -10,8 +10,19 @@ const LEGACY_INTERNAL_EVIDENCE_FILE_NAME = "internal.json";
 const LEGACY_RECIPIENT_EVIDENCE_FILE_NAME = "recipient.json";
 
 const PENDING_UPLOAD_ROOT_SEGMENT = "uploads";
-const PENDING_UPLOAD_NAME_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$/;
+const PENDING_UPLOAD_ID =
+  "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+
+/**
+ * What a browser may upload: a PDF, or a Word document to be turned into
+ * one (docx-to-pdf.ts). Only a PDF ever becomes an envelope.
+ */
+export type PendingUploadKind = "docx" | "pdf";
+
+const PENDING_UPLOAD_NAME_PATTERNS: Record<PendingUploadKind, RegExp> = {
+  docx: new RegExp(`^${PENDING_UPLOAD_ID}\\.docx$`),
+  pdf: new RegExp(`^${PENDING_UPLOAD_ID}\\.pdf$`),
+};
 
 export type CertificateAudience = "internal" | "recipient";
 
@@ -30,16 +41,32 @@ export function buildPendingUploadPrefix(userId: string): string {
   return `${PENDING_UPLOAD_ROOT_SEGMENT}/${userId}/`;
 }
 
-/** True only for a pending upload key that belongs to this user. */
-export function isPendingUploadKey(key: string, userId: string): boolean {
+/** True only for a pending upload key of this kind that belongs to this user. */
+export function isPendingUploadKey(
+  key: string,
+  userId: string,
+  kind: PendingUploadKind = "pdf",
+): boolean {
   const prefix = buildPendingUploadPrefix(userId);
 
   return (
     userId.length > 0 &&
     !userId.includes("/") &&
     key.startsWith(prefix) &&
-    PENDING_UPLOAD_NAME_PATTERN.test(key.slice(prefix.length))
+    PENDING_UPLOAD_NAME_PATTERNS[kind].test(key.slice(prefix.length))
   );
+}
+
+/** Which kind of pending upload a key names, or null for neither. */
+export function pendingUploadKindOf(
+  key: string,
+  userId: string,
+): PendingUploadKind | null {
+  return isPendingUploadKey(key, userId, "pdf")
+    ? "pdf"
+    : isPendingUploadKey(key, userId, "docx")
+      ? "docx"
+      : null;
 }
 
 export function buildEnvelopePrefix(input: EnvelopeStorageIdentity): string {
